@@ -27,15 +27,11 @@ public class BookingManager {
      * @throws PaymentFailedException if payment fails or the gateway returns a blank transaction ID
      */
     public BookingResult book(BookingRequest request) throws PaymentFailedException {
-        final int totalAmountInCents;
-        try {
-            validateRequest(request);
-            totalAmountInCents = Math.multiplyExact(
-                    request.getTicketQuantity(),
-                    request.getPricePerTicketInCents());
-        } catch (IllegalArgumentException | ArithmeticException exception) {
+        if (!isValidRequest(request)) {
             return BookingResult.invalidRequest();
         }
+
+        int totalAmountInCents = request.getTicketQuantity() * request.getPricePerTicketInCents();
 
         // Check availability only after validating the complete request and total.
         if (eventRepository.isSoldOut(request.getEventId())) {
@@ -62,22 +58,18 @@ public class BookingManager {
         return BookingResult.success(transactionId);
     }
 
-    /** Rejects invalid requests before any dependency is called. */
-    private void validateRequest(BookingRequest request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Booking request must not be null.");
+    /** Checks the fields and ensures the total fits the existing int-based gateway. */
+    private boolean isValidRequest(BookingRequest request) {
+        if (request == null
+                || request.getCustomerId() == null || request.getCustomerId().isBlank()
+                || request.getEventId() == null || request.getEventId().isBlank()) {
+            return false;
         }
-        if (request.getCustomerId() == null || request.getCustomerId().isBlank()) {
-            throw new IllegalArgumentException("Customer ID must not be null, empty, or blank.");
-        }
-        if (request.getEventId() == null || request.getEventId().isBlank()) {
-            throw new IllegalArgumentException("Event ID must not be null, empty, or blank.");
-        }
-        if (request.getTicketQuantity() < 1 || request.getTicketQuantity() > 5) {
-            throw new IllegalArgumentException("Ticket quantity must be between 1 and 5.");
-        }
-        if (request.getPricePerTicketInCents() <= 0) {
-            throw new IllegalArgumentException("Price per ticket must be greater than zero.");
-        }
+
+        int quantity = request.getTicketQuantity();
+        int price = request.getPricePerTicketInCents();
+
+        return quantity >= 1 && quantity <= 5 && price > 0
+                && price <= Integer.MAX_VALUE / quantity;
     }
 }

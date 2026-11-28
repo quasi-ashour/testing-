@@ -23,16 +23,11 @@ public class BookingManager {
     /**
      * Attempts to book the requested tickets.
      *
-     * @return SUCCESS with a transaction ID, or SOLD_OUT when no tickets remain
-     * @throws IllegalArgumentException if the request is invalid or the total exceeds int range
-     * @throws PaymentFailedException if payment fails or the gateway returns a blank transaction ID
+     * @return SUCCESS with a transaction ID, INVALID_REQUEST, SOLD_OUT, or PAYMENT_FAILED
      */
-    public BookingResult book(BookingRequest request) throws PaymentFailedException {
-        validateRequest(request);
-
-        // Check availability only after the request has passed validation.
-        if (eventRepository.isSoldOut(request.getEventId())) {
-            return BookingResult.soldOut();
+    public BookingResult book(BookingRequest request) {
+        if (!isValidRequest(request)) {
+            return BookingResult.invalidRequest();
         }
 
         // Use exact arithmetic so an unusually large ticket price cannot silently overflow.
@@ -42,12 +37,23 @@ public class BookingManager {
                     request.getTicketQuantity(),
                     request.getPricePerTicketInCents());
         } catch (ArithmeticException exception) {
-            throw new IllegalArgumentException("The total booking amount is too large.", exception);
+            return BookingResult.invalidRequest();
         }
 
-        String transactionId = paymentGateway.processPayment(totalAmountInCents);
+        // Check availability only after the request has passed validation.
+        if (eventRepository.isSoldOut(request.getEventId())) {
+            return BookingResult.soldOut();
+        }
+
+        final String transactionId;
+        try {
+            transactionId = paymentGateway.processPayment(totalAmountInCents);
+        } catch (PaymentFailedException exception) {
+            return BookingResult.paymentFailed();
+        }
+
         if (transactionId == null || transactionId.isBlank()) {
-            throw new PaymentFailedException("Payment gateway did not return a valid transaction ID.");
+            return BookingResult.paymentFailed();
         }
 
         // Save and notify only after successful payment.
@@ -65,22 +71,20 @@ public class BookingManager {
         return BookingResult.success(transactionId);
     }
 
-    /** Rejects invalid requests before any dependency is called. */
-    private void validateRequest(BookingRequest request) {
+    /** Checks whether a request is valid before any dependency is called. */
+    private boolean isValidRequest(BookingRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("Booking request must not be null.");
+            return false;
         }
         if (request.getCustomerId() == null || request.getCustomerId().isBlank()) {
-            throw new IllegalArgumentException("Customer ID must not be null, empty, or blank.");
+            return false;
         }
         if (request.getEventId() == null || request.getEventId().isBlank()) {
-            throw new IllegalArgumentException("Event ID must not be null, empty, or blank.");
+            return false;
         }
         if (request.getTicketQuantity() < 1 || request.getTicketQuantity() > 5) {
-            throw new IllegalArgumentException("Ticket quantity must be between 1 and 5.");
+            return false;
         }
-        if (request.getPricePerTicketInCents() <= 0) {
-            throw new IllegalArgumentException("Price per ticket must be greater than zero.");
-        }
+        return request.getPricePerTicketInCents() > 0;
     }
 }

@@ -23,26 +23,23 @@ public class BookingManager {
     /**
      * Attempts to book the requested tickets.
      *
-     * @return SUCCESS with a transaction ID, or SOLD_OUT when no tickets remain
-     * @throws IllegalArgumentException if the request is invalid or the total exceeds int range
+     * @return SUCCESS with a transaction ID, INVALID_REQUEST for invalid input, or SOLD_OUT
      * @throws PaymentFailedException if payment fails or the gateway returns a blank transaction ID
      */
     public BookingResult book(BookingRequest request) throws PaymentFailedException {
-        validateRequest(request);
-
-        // Check availability only after the request has passed validation.
-        if (eventRepository.isSoldOut(request.getEventId())) {
-            return BookingResult.soldOut();
-        }
-
-        // Use exact arithmetic so an unusually large ticket price cannot silently overflow.
         final int totalAmountInCents;
         try {
+            validateRequest(request);
             totalAmountInCents = Math.multiplyExact(
                     request.getTicketQuantity(),
                     request.getPricePerTicketInCents());
-        } catch (ArithmeticException exception) {
-            throw new IllegalArgumentException("The total booking amount is too large.", exception);
+        } catch (IllegalArgumentException | ArithmeticException exception) {
+            return BookingResult.invalidRequest();
+        }
+
+        // Check availability only after validating the complete request and total.
+        if (eventRepository.isSoldOut(request.getEventId())) {
+            return BookingResult.soldOut();
         }
 
         String transactionId = paymentGateway.processPayment(totalAmountInCents);

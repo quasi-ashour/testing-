@@ -1,6 +1,11 @@
-# Software Testing Semester Project Starter
+# Software Testing Semester Project — Ticket Booking System
 
-This repository contains the setup and templates for the semester Ticket Booking System project. It provides configuration and guidance only. It does **not** provide solutions to the assessed requirements.
+Milestone 1 implements and tests the booking workflow using Java 17, JUnit 5, Mockito and Maven. The `BookingManager` validates a request, checks availability, processes payment, saves the paid booking and sends confirmation. All external dependencies are represented by interfaces and mocked in the unit tests.
+
+Implementation and review guide: [Milestone 1 implementation notes](docs/milestone-1-implementation-notes.md).
+Test design: [Milestone 1 test cases](docs/milestone-1-test-cases.md).
+
+This local AI-assisted development branch is ready for the team's independent review; it has not been pushed to GitHub or submitted to Moodle.
 
 ## Quick start
 
@@ -18,11 +23,19 @@ mvn -version
 git --version
 ```
 
-Run all tests:
+Run all tests (including the four original example test executions):
 
 ```bash
 mvn clean test
 ```
+
+Run only the booking tests:
+
+```bash
+mvn -Dtest=BookingManagerTest test
+```
+
+The test suite uses Mockito's interface-only proxy mock maker, configured in `src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker`. This avoids relying on dynamic JVM attachment. It is appropriate here because all three dependencies are interfaces; revisit it if a later milestone requires mocking concrete classes.
 
 Generate the optional JaCoCo report:
 

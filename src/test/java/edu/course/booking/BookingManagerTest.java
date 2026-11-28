@@ -6,6 +6,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
@@ -155,6 +157,44 @@ class BookingManagerTest {
 
         assertEquals(BookingResult.Status.INVALID_REQUEST, result.getStatus());
         verifyNoInteractions(eventRepository, paymentGateway, notificationService);
+    }
+
+    // M1-US4: TC-M1-04
+    @Test
+    void failedPaymentStopsBeforeSavingAndConfirmation() throws PaymentFailedException {
+        when(eventRepository.isSoldOut(EVENT_ID)).thenReturn(false);
+        when(paymentGateway.processPayment(TOTAL))
+                .thenThrow(new PaymentFailedException("Payment declined"));
+
+        BookingResult result = manager.book(validRequest());
+
+        assertPaymentFailedAndNoBooking(result);
+    }
+
+    // Supplemental: a gateway's "successful" response must contain a nonblank ID.
+    @ParameterizedTest(name = "Invalid transaction ID [{index}]")
+    @NullAndEmptySource
+    @ValueSource(strings = {" \t\n"})
+    void missingTransactionIdDoesNotSaveOrNotify(String transactionId) throws PaymentFailedException {
+        when(eventRepository.isSoldOut(EVENT_ID)).thenReturn(false);
+        when(paymentGateway.processPayment(TOTAL)).thenReturn(transactionId);
+
+        BookingResult result = manager.book(validRequest());
+
+        assertPaymentFailedAndNoBooking(result);
+    }
+
+    private void assertPaymentFailedAndNoBooking(BookingResult result) throws PaymentFailedException {
+        assertEquals(BookingResult.Status.PAYMENT_FAILED, result.getStatus());
+        assertNull(result.getTransactionId());
+        assertFalse(result.isSuccessful());
+
+        InOrder order = inOrder(eventRepository, paymentGateway);
+        order.verify(eventRepository).isSoldOut(EVENT_ID);
+        order.verify(paymentGateway).processPayment(TOTAL);
+        verify(eventRepository, never()).saveBooking(any(Booking.class));
+        verifyNoMoreInteractions(eventRepository, paymentGateway);
+        verifyNoInteractions(notificationService);
     }
 
     private BookingRequest validRequest() {

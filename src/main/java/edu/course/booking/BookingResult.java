@@ -4,6 +4,7 @@ package edu.course.booking;
 public class BookingResult {
     public enum Status {
         SUCCESS,
+        INVALID_REQUEST,
         SOLD_OUT
     }
 
@@ -17,6 +18,10 @@ public class BookingResult {
 
     public static BookingResult success(String transactionId) {
         return new BookingResult(Status.SUCCESS, transactionId);
+    }
+
+    public static BookingResult invalidRequest() {
+        return new BookingResult(Status.INVALID_REQUEST, null);
     }
 
     public static BookingResult soldOut() {

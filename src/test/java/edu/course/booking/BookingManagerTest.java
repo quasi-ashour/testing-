@@ -105,6 +105,58 @@ class BookingManagerTest {
         verifyNoInteractions(paymentGateway, notificationService);
     }
 
+    // M1-US2: one invalid field at a time; all other fields remain valid.
+    static Stream<Arguments> invalidRequests() {
+        return Stream.of(
+                Arguments.of("TC-M1-02a null customer ID", null, EVENT_ID, QUANTITY, PRICE),
+                Arguments.of("TC-M1-02b empty customer ID", "", EVENT_ID, QUANTITY, PRICE),
+                Arguments.of("TC-M1-02c blank customer ID", " \t\n", EVENT_ID, QUANTITY, PRICE),
+                Arguments.of("TC-M1-02d null event ID", CUSTOMER_ID, null, QUANTITY, PRICE),
+                Arguments.of("TC-M1-02e empty event ID", CUSTOMER_ID, "", QUANTITY, PRICE),
+                Arguments.of("TC-M1-02f blank event ID", CUSTOMER_ID, " \t\n", QUANTITY, PRICE),
+                Arguments.of("TC-M1-02g quantity zero", CUSTOMER_ID, EVENT_ID, 0, PRICE),
+                Arguments.of("TC-M1-02h negative quantity", CUSTOMER_ID, EVENT_ID, -1, PRICE),
+                Arguments.of("TC-M1-02i quantity above limit", CUSTOMER_ID, EVENT_ID, 6, PRICE),
+                Arguments.of("TC-M1-02j price zero", CUSTOMER_ID, EVENT_ID, QUANTITY, 0),
+                Arguments.of("TC-M1-02k negative price", CUSTOMER_ID, EVENT_ID, QUANTITY, -1)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRequests")
+    void invalidRequestStopsBeforeAnyDependency(
+            String caseId, String customerId, String eventId, int quantity, int price)
+            throws PaymentFailedException {
+        BookingRequest request = new BookingRequest(customerId, eventId, quantity, price);
+
+        BookingResult result = manager.book(request);
+
+        assertEquals(BookingResult.Status.INVALID_REQUEST, result.getStatus());
+        assertNull(result.getTransactionId());
+        assertFalse(result.isSuccessful());
+        verifyNoInteractions(eventRepository, paymentGateway, notificationService);
+    }
+
+    // Supplemental defensive case: no request object.
+    @Test
+    void nullRequestStopsBeforeAnyDependency() throws PaymentFailedException {
+        BookingResult result = manager.book(null);
+
+        assertEquals(BookingResult.Status.INVALID_REQUEST, result.getStatus());
+        verifyNoInteractions(eventRepository, paymentGateway, notificationService);
+    }
+
+    // Supplemental: the existing gateway accepts int cents, so overflow is rejected.
+    @Test
+    void unrepresentableTotalStopsBeforeAnyDependency() throws PaymentFailedException {
+        BookingRequest request = new BookingRequest(CUSTOMER_ID, EVENT_ID, 5, Integer.MAX_VALUE);
+
+        BookingResult result = manager.book(request);
+
+        assertEquals(BookingResult.Status.INVALID_REQUEST, result.getStatus());
+        verifyNoInteractions(eventRepository, paymentGateway, notificationService);
+    }
+
     private BookingRequest validRequest() {
         return new BookingRequest(CUSTOMER_ID, EVENT_ID, QUANTITY, PRICE);
     }

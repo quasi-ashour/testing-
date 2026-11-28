@@ -40,10 +40,12 @@ public class BookingManager {
         final String transactionId;
         try {
             transactionId = paymentGateway.processPayment(totalAmountInCents);
-            if (transactionId == null || transactionId.isBlank()) {
-                throw new PaymentFailedException("Payment gateway did not return a valid transaction ID.");
-            }
         } catch (PaymentFailedException exception) {
+            return BookingResult.paymentFailed();
+        }
+
+        // A gateway must return a valid transaction ID before a booking is saved.
+        if (transactionId == null || transactionId.isBlank()) {
             return BookingResult.paymentFailed();
         }
 

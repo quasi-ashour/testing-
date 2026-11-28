@@ -92,7 +92,7 @@ class BookingManagerTest {
 
     // M1-US3: TC-M1-03
     @Test
-    void soldOutEventStopsBeforePayment() throws PaymentFailedException {
+    void soldOutEventStopsBeforePayment() {
         when(eventRepository.isSoldOut(EVENT_ID)).thenReturn(true);
 
         BookingResult result = manager.book(validRequest());
@@ -127,8 +127,7 @@ class BookingManagerTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidRequests")
     void invalidRequestStopsBeforeAnyDependency(
-            String caseId, String customerId, String eventId, int quantity, int price)
-            throws PaymentFailedException {
+            String caseId, String customerId, String eventId, int quantity, int price) {
         BookingRequest request = new BookingRequest(customerId, eventId, quantity, price);
 
         BookingResult result = manager.book(request);
@@ -141,7 +140,7 @@ class BookingManagerTest {
 
     // Supplemental defensive case: no request object.
     @Test
-    void nullRequestStopsBeforeAnyDependency() throws PaymentFailedException {
+    void nullRequestStopsBeforeAnyDependency() {
         BookingResult result = manager.book(null);
 
         assertEquals(BookingResult.Status.INVALID_REQUEST, result.getStatus());
@@ -150,7 +149,7 @@ class BookingManagerTest {
 
     // Supplemental: the existing gateway accepts int cents, so overflow is rejected.
     @Test
-    void unrepresentableTotalStopsBeforeAnyDependency() throws PaymentFailedException {
+    void unrepresentableTotalStopsBeforeAnyDependency() {
         BookingRequest request = new BookingRequest(CUSTOMER_ID, EVENT_ID, 5, Integer.MAX_VALUE);
 
         BookingResult result = manager.book(request);

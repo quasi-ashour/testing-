@@ -23,10 +23,9 @@ public class BookingManager {
     /**
      * Attempts to book the requested tickets.
      *
-     * @return SUCCESS with a transaction ID, INVALID_REQUEST for invalid input, or SOLD_OUT
-     * @throws PaymentFailedException if payment fails or the gateway returns a blank transaction ID
+     * @return SUCCESS with a transaction ID, INVALID_REQUEST, SOLD_OUT, or PAYMENT_FAILED
      */
-    public BookingResult book(BookingRequest request) throws PaymentFailedException {
+    public BookingResult book(BookingRequest request) {
         if (!isValidRequest(request)) {
             return BookingResult.invalidRequest();
         }
@@ -38,9 +37,14 @@ public class BookingManager {
             return BookingResult.soldOut();
         }
 
-        String transactionId = paymentGateway.processPayment(totalAmountInCents);
-        if (transactionId == null || transactionId.isBlank()) {
-            throw new PaymentFailedException("Payment gateway did not return a valid transaction ID.");
+        final String transactionId;
+        try {
+            transactionId = paymentGateway.processPayment(totalAmountInCents);
+            if (transactionId == null || transactionId.isBlank()) {
+                throw new PaymentFailedException("Payment gateway did not return a valid transaction ID.");
+            }
+        } catch (PaymentFailedException exception) {
+            return BookingResult.paymentFailed();
         }
 
         // Save and notify only after successful payment.

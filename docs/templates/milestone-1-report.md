@@ -109,7 +109,7 @@ Provide one concise, technically accurate limitation.
 | No. | Team member | Responsibility | Work completed | Evidence |
 |---:|---|---|---|---|
 | 1 | Ahmad Hisham Abdullah | Project design and requirements | Documented the booking requirements and acceptance criteria for all four scenarios. Designed the `BookingManager` workflow and defined how it uses the event repository, payment gateway, and notification service so each scenario can be tested in isolation. | Commit: Creating project design and requirements  |
-| 2 | Obadah Taha Al-Zuyood| Write test cases | To be added | Commit or pull request to be added |
+| 2 | Obadah Taha Al-Zuyood| Write test cases | Documented test cases for successful booking, invalid requests, sold-out events, and failed payments, including input validation, boundary values, exact payment amounts, expected results, and dependency call counts/order. See [Milestone 1 test cases](../milestone-1-test-cases.md). Test implementation and execution are pending. | Commit evidence pending |
 | 3 | Faisal Mo'tasem Khasawneh  | Implement tests in Java and JUnit | To be added | Commit or pull request to be added |
 | 4 | Qusai Mohammed Ashour | Run tests and prepare documentation and reports | To be added | Commit or pull request to be added |
 ## Appendix A. AI Use Log

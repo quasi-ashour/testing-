@@ -1,0 +1,8 @@
+
+Test_ID,Customer_Type,Annual_Orders,Newsletter,Expected_Result,Purpose
+F01,REGULAR,-1,false,IllegalArgumentException,Negative order boundary
+F02,null,0,false,IllegalArgumentException,Null customer type
+F03,NEW,10,false,IllegalArgumentException,Infeasible combination without newsletter
+F04,NEW,10,true,IllegalArgumentException,Infeasible combination with newsletter
+F05,REGULAR,10,true,15,Exact discount cap
+F06,PREMIUM,11,true,15,Discount cap above loyalty threshold

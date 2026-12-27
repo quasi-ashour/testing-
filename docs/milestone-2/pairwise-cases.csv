@@ -1,0 +1,8 @@
+
+Test_ID,Customer_Type,Annual_Orders,Newsletter,Expected_Discount
+PW01,NEW,0,false,5
+PW02,NEW,5,true,7
+PW03,REGULAR,9,true,10
+PW04,REGULAR,10,false,13
+PW05,PREMIUM,5,false,10
+PW06,PREMIUM,10,true,15

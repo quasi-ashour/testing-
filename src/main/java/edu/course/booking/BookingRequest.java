@@ -14,10 +14,14 @@ public class BookingRequest {
     private final int ticketQuantity;
     private final int pricePerTicketInCents;
 
-    // Milestone 2 customer information
     private final CustomerType customerType;
     private final int totalOrdersInLastYear;
     private final boolean subscribedToNewsletter;
+
+    /** Milestone 1 callers get the base discount for a new customer. */
+    public BookingRequest(String customerId, String eventId, int ticketQuantity, int pricePerTicketInCents) {
+        this(customerId, eventId, ticketQuantity, pricePerTicketInCents, CustomerType.NEW, 0, false);
+    }
 
     public BookingRequest(
             String customerId,

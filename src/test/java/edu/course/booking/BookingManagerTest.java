@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,7 +35,6 @@ class BookingManagerTest {
 
     // NEW customer, zero previous orders, no newsletter:
     // 5% base discount.
-    private static final int SUBTOTAL = 5000;
     private static final int TOTAL = 4750;
 
     @Mock
@@ -292,6 +292,53 @@ class BookingManagerTest {
                 eventRepository,
                 paymentGateway,
                 notificationService);
+    }
+
+    @Test
+    void regularSubscriberWithTenOrdersPaysFifteenPercentLess() throws PaymentFailedException {
+        BookingRequest request = new BookingRequest(CUSTOMER_ID, EVENT_ID, 2, 2500,
+                CustomerType.REGULAR, 10, true);
+        // The base, membership, newsletter and loyalty discounts add up to 15% of 5,000 cents.
+        when(paymentGateway.processPayment(4250)).thenReturn(TRANSACTION_ID);
+
+        BookingResult result = manager.book(request);
+
+        assertEquals(BookingResult.Status.SUCCESS, result.getStatus());
+        verify(paymentGateway).processPayment(4250);
+        verifyNoMoreInteractions(paymentGateway);
+        ArgumentCaptor<Booking> saved = ArgumentCaptor.forClass(Booking.class);
+        verify(eventRepository).saveBooking(saved.capture());
+        assertEquals(4250, saved.getValue().getTotalAmountInCents());
+        verify(notificationService).sendConfirmation(saved.getValue());
+    }
+
+    static Stream<Arguments> invalidDiscountProfiles() {
+        return Stream.of(
+                Arguments.of(null, 0),
+                Arguments.of(CustomerType.REGULAR, -1),
+                Arguments.of(CustomerType.NEW, 10),
+                Arguments.of(CustomerType.NEW, 11));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidDiscountProfiles")
+    void invalidCustomerDetailsStopBookingBeforeAvailabilityCheck(CustomerType type, int orders) {
+        BookingRequest request = new BookingRequest(CUSTOMER_ID, EVENT_ID, QUANTITY, PRICE,
+                type, orders, false);
+
+        assertEquals(BookingResult.Status.INVALID_REQUEST, manager.book(request).getStatus());
+        verifyNoInteractions(eventRepository, paymentGateway, notificationService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1, 1", "10, 10", "11, 11", "20, 19", "2147483647, 2040109465"})
+    void originalRequestGetsFivePercentOffInWholeCents(int price, int expectedCharge)
+            throws PaymentFailedException {
+        BookingRequest request = new BookingRequest(CUSTOMER_ID, EVENT_ID, 1, price);
+        when(paymentGateway.processPayment(expectedCharge)).thenReturn(TRANSACTION_ID);
+
+        assertEquals(BookingResult.Status.SUCCESS, manager.book(request).getStatus());
+        verify(paymentGateway).processPayment(expectedCharge);
     }
 
     private void assertPaymentFailedAndNoBooking(BookingResult result)

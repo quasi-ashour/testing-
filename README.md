@@ -5,7 +5,9 @@ Milestone 1 implements and tests the booking workflow using Java 17, JUnit 5, Mo
 Implementation and review guide: [Milestone 1 implementation notes](docs/milestone-1-implementation-notes.md).
 Test design: [Milestone 1 test cases](docs/milestone-1-test-cases.md).
 
-This local AI-assisted development branch is ready for the team's independent review; it has not been pushed to GitHub or submitted to Moodle.
+In Milestone 2, `BookingManager` applies the customer's discount before asking for payment.
+The [booking examples](docs/milestone-2-integration-notes.md) explain how the charge is calculated.
+The [ISP and pair-wise test design](docs/milestone-2/ISP-and-Pairwise.md) covers the discount rules.
 
 ## Quick start
 

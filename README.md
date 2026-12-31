@@ -8,6 +8,8 @@ Test design: [Milestone 1 test cases](docs/milestone-1-test-cases.md).
 In Milestone 2, `BookingManager` applies the customer's discount before asking for payment.
 The [booking examples](docs/milestone-2-integration-notes.md) explain how the charge is calculated.
 The [ISP and pair-wise test design](docs/milestone-2/ISP-and-Pairwise.md) covers the discount rules.
+The [cumulative report](docs/milestone-2/report.pdf) includes the team contributions and AI use log.
+An [editable version](docs/milestone-2/report.md) is also available.
 
 ## Quick start
 

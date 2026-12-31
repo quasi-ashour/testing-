@@ -16,7 +16,7 @@ booking still shows the full price.
 
 ### Keeping earlier requests working
 
-I restored the original four-argument constructor and added the 15%
+In `4643f4e`, I restored the original four-argument constructor and added the 15%
 payment test and boundary checks. This builds on the calculator
 Obadah supplied in `b816de9` and the booking integration and 505-cent example
 Faisal added in `e76d1b5`.
